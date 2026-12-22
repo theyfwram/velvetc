@@ -1,0 +1,6 @@
+{
+  "name": "VELVET",
+  "description": "Live your own headline in an editorial celebrity social-life simulation with AI-driven characters, stories, polls, music releases, and persistent memories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

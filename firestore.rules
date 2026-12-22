@@ -1,0 +1,272 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+        data.bio is string && data.bio.size() <= 300 &&
+        data.occupation is string && data.occupation.size() >= 1 && data.occupation.size() <= 60 &&
+        data.avatarColorHex is string && data.avatarColorHex.size() >= 4 && data.avatarColorHex.size() <= 10 &&
+        data.coverMood is string && data.coverMood.size() >= 1 && data.coverMood.size() <= 30 &&
+        data.followersCount is int && data.followersCount >= 0 &&
+        data.followingCount is int && data.followingCount >= 0 &&
+        data.reputation is int && data.reputation >= 0 && data.reputation <= 1000 &&
+        data.hasCompletedOnboarding is bool &&
+        (!('avatarKey' in data) || (data.avatarKey is string && data.avatarKey.size() <= 64)) &&
+        (!('localAvatarUri' in data) || (data.localAvatarUri is string && data.localAvatarUri.size() <= 500)) &&
+        (!('currentDay' in data) || (data.currentDay is int && data.currentDay >= 1 && data.currentDay <= 100000)) &&
+        data.followingIds is list && data.followingIds.size() <= 50 &&
+        (data.followingIds.size() == 0 || data.followingIds[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPost(data, userId) {
+      return data.userId == userId &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 64 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 40 &&
+        data.authorVerified is bool &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+        data.postType in ['TEXT', 'POLL', 'MUSIC_RELEASE', 'HEADLINE'] &&
+        (!('imageResKey' in data) || (data.imageResKey is string && data.imageResKey.size() <= 64)) &&
+        (!('localImageUri' in data) || (data.localImageUri is string && data.localImageUri.size() <= 500)) &&
+        data.hashtags is list && data.hashtags.size() <= 12 &&
+        (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.likedByMe is bool &&
+        data.repostsCount is int && data.repostsCount >= 0 &&
+        data.repostedByMe is bool &&
+        data.bookmarkedByMe is bool &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.pollLabels is list && data.pollLabels.size() <= 4 &&
+        (data.pollLabels.size() == 0 || data.pollLabels[0] is string) &&
+        data.pollVotes is list && data.pollVotes.size() <= 4 &&
+        (data.pollVotes.size() == 0 || data.pollVotes[0] is int) &&
+        data.myPollVoteIndex is int && data.myPollVoteIndex >= -1 && data.myPollVoteIndex <= 3 &&
+        (!('releaseTitle' in data) || (data.releaseTitle is string && data.releaseTitle.size() <= 100)) &&
+        (!('releaseFormat' in data) || (data.releaseFormat is string && data.releaseFormat.size() <= 40)) &&
+        (!('releaseStreams' in data) || (data.releaseStreams is int && data.releaseStreams >= 0)) &&
+        (!('dayNumber' in data) || (data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 100000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data, userId) {
+      return data.userId == userId &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 64 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 40 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+        (!('parentCommentId' in data) || (data.parentCommentId is string && data.parentCommentId.size() <= 128)) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.likedByMe is bool &&
+        data.fromAi is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidStory(data, userId) {
+      return data.userId == userId &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 64 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 280 &&
+        data.moodTheme is string && data.moodTheme.size() >= 1 && data.moodTheme.size() <= 40 &&
+        data.viewedByMe is bool &&
+        data.likedByMe is bool &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCharacterState(data, userId) {
+      return data.userId == userId &&
+        data.relationshipLabel is string && data.relationshipLabel.size() >= 1 && data.relationshipLabel.size() <= 40 &&
+        data.affinity is int && data.affinity >= -100 && data.affinity <= 100 &&
+        data.currentMood is string && data.currentMood.size() >= 1 && data.currentMood.size() <= 40 &&
+        data.currentActivity is string && data.currentActivity.size() >= 1 && data.currentActivity.size() <= 120 &&
+        data.followersCount is int && data.followersCount >= 0 &&
+        data.memories is list && data.memories.size() <= 40 &&
+        (data.memories.size() == 0 || data.memories[0] is string) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidThread(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.groupChat is bool &&
+        data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 10 &&
+        data.participantIds[0] is string &&
+        data.lastMessageText is string && data.lastMessageText.size() <= 300 &&
+        data.lastSenderName is string && data.lastSenderName.size() <= 60 &&
+        data.unreadCount is int && data.unreadCount >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId == userId &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 64 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1200 &&
+        data.fromPlayer is bool &&
+        (!('moodTag' in data) || (data.moodTag is string && data.moodTag.size() <= 40)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+        data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 64 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+        (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
+        data.readByMe is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'username', 'bio', 'occupation', 'avatarColorHex', 'coverMood', 'followersCount', 'followingCount', 'reputation', 'hasCompletedOnboarding', 'followingIds', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'username', 'bio', 'occupation', 'avatarColorHex', 'coverMood', 'followersCount', 'followingCount', 'reputation', 'hasCompletedOnboarding', 'avatarKey', 'localAvatarUri', 'currentDay', 'followingIds', 'createdAt', 'updatedAt']) &&
+        isValidProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'bio', 'occupation', 'avatarColorHex', 'coverMood', 'followersCount', 'followingCount', 'reputation', 'hasCompletedOnboarding', 'avatarKey', 'localAvatarUri', 'currentDay', 'followingIds', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /posts/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(postId) &&
+          incoming().keys().hasAll(['userId', 'authorId', 'authorName', 'authorHandle', 'authorVerified', 'content', 'postType', 'hashtags', 'likesCount', 'likedByMe', 'repostsCount', 'repostedByMe', 'bookmarkedByMe', 'commentsCount', 'pollLabels', 'pollVotes', 'myPollVoteIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'authorId', 'authorName', 'authorHandle', 'authorVerified', 'content', 'postType', 'imageResKey', 'localImageUri', 'hashtags', 'likesCount', 'likedByMe', 'repostsCount', 'repostedByMe', 'bookmarkedByMe', 'commentsCount', 'pollLabels', 'pollVotes', 'myPollVoteIndex', 'releaseTitle', 'releaseFormat', 'releaseStreams', 'dayNumber', 'createdAt', 'updatedAt']) &&
+          isValidPost(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(postId) &&
+          isValidPost(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'likedByMe', 'repostsCount', 'repostedByMe', 'bookmarkedByMe', 'commentsCount', 'pollVotes', 'myPollVoteIndex', 'releaseStreams', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(postId);
+
+        match /comments/{commentId} {
+          allow get: if isOwner(userId) && isValidId(postId) && isValidId(commentId);
+          allow list: if isOwner(userId) && isValidId(postId);
+          allow create: if isOwner(userId) && isValidId(postId) && isValidId(commentId) &&
+            incoming().keys().hasAll(['userId', 'authorId', 'authorName', 'authorHandle', 'content', 'likesCount', 'likedByMe', 'fromAi', 'createdAt']) &&
+            incoming().keys().hasOnly(['userId', 'authorId', 'authorName', 'authorHandle', 'content', 'parentCommentId', 'likesCount', 'likedByMe', 'fromAi', 'createdAt']) &&
+            isValidComment(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(postId) && isValidId(commentId) &&
+            isValidComment(incoming(), userId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'likedByMe']);
+          allow delete: if isOwner(userId) && isValidId(postId) && isValidId(commentId);
+        }
+      }
+
+      match /stories/{storyId} {
+        allow get: if isOwner(userId) && isValidId(storyId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(storyId) &&
+          incoming().keys().hasAll(['userId', 'authorId', 'authorName', 'caption', 'moodTheme', 'viewedByMe', 'likedByMe', 'likesCount', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'authorId', 'authorName', 'caption', 'moodTheme', 'viewedByMe', 'likedByMe', 'likesCount', 'createdAt']) &&
+          isValidStory(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(storyId) &&
+          isValidStory(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewedByMe', 'likedByMe', 'likesCount']);
+        allow delete: if isOwner(userId) && isValidId(storyId);
+      }
+
+      match /characters/{characterId} {
+        allow get: if isOwner(userId) && isValidId(characterId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(characterId) &&
+          incoming().keys().hasAll(['userId', 'relationshipLabel', 'affinity', 'currentMood', 'currentActivity', 'followersCount', 'memories', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'relationshipLabel', 'affinity', 'currentMood', 'currentActivity', 'followersCount', 'memories', 'updatedAt']) &&
+          isValidCharacterState(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(characterId) &&
+          isValidCharacterState(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['relationshipLabel', 'affinity', 'currentMood', 'currentActivity', 'followersCount', 'memories', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(characterId);
+      }
+
+      match /threads/{threadId} {
+        allow get: if isOwner(userId) && isValidId(threadId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(threadId) &&
+          incoming().keys().hasAll(['userId', 'title', 'groupChat', 'participantIds', 'lastMessageText', 'lastSenderName', 'unreadCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'groupChat', 'participantIds', 'lastMessageText', 'lastSenderName', 'unreadCount', 'createdAt', 'updatedAt']) &&
+          isValidThread(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(threadId) &&
+          isValidThread(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'participantIds', 'lastMessageText', 'lastSenderName', 'unreadCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(threadId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(threadId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(threadId);
+          allow create: if isOwner(userId) && isValidId(threadId) && isValidId(messageId) &&
+            incoming().keys().hasAll(['userId', 'senderId', 'senderName', 'text', 'fromPlayer', 'createdAt']) &&
+            incoming().keys().hasOnly(['userId', 'senderId', 'senderName', 'text', 'fromPlayer', 'moodTag', 'createdAt']) &&
+            isValidMessage(incoming(), userId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(threadId) && isValidId(messageId);
+        }
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+          incoming().keys().hasAll(['userId', 'actorId', 'actorName', 'message', 'category', 'readByMe', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'actorId', 'actorName', 'message', 'category', 'targetId', 'readByMe', 'createdAt']) &&
+          isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['readByMe']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+  }
+}

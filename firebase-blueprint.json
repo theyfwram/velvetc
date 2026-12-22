@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Authenticated user's VELVET profile, social metrics, and onboarding state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Display name shown across VELVET." },
+        "username": { "type": "string", "description": "Unique handle without @ prefix." },
+        "bio": { "type": "string", "description": "Editorial biography." },
+        "occupation": { "type": "string", "description": "Player career role." },
+        "avatarColorHex": { "type": "string", "description": "Hex color for monogram avatar." },
+        "coverMood": { "type": "string", "description": "Profile banner mood preset." },
+        "followersCount": { "type": "integer", "description": "Follower count." },
+        "followingCount": { "type": "integer", "description": "Following count." },
+        "reputation": { "type": "integer", "description": "Standing score from 0 to 1000." },
+        "hasCompletedOnboarding": { "type": "boolean", "description": "Whether onboarding completed." },
+        "avatarKey": { "type": "string", "description": "Optional bundled portrait avatar key." },
+        "localAvatarUri": { "type": "string", "description": "Optional device photo picker URI for profile picture." },
+        "currentDay": { "type": "integer", "description": "Current in-game simulation day counter starting at 1." },
+        "followingIds": { "type": "array", "description": "Bounded list of followed character IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "username", "bio", "occupation", "avatarColorHex", "coverMood", "followersCount", "followingCount", "reputation", "hasCompletedOnboarding", "followingIds", "createdAt", "updatedAt"]
+    },
+    "VelvetPost": {
+      "title": "VelvetPost",
+      "description": "Social feed post, poll, headline, or music release.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "authorId": { "type": "string", "description": "Author identifier (player or character ID)." },
+        "authorName": { "type": "string", "description": "Author display name." },
+        "authorHandle": { "type": "string", "description": "Author handle." },
+        "authorVerified": { "type": "boolean", "description": "Verified badge flag." },
+        "content": { "type": "string", "description": "Post text content." },
+        "postType": { "type": "string", "enum": ["TEXT", "POLL", "MUSIC_RELEASE", "HEADLINE"] },
+        "imageResKey": { "type": "string", "description": "Optional bundled editorial artwork key." },
+        "localImageUri": { "type": "string", "description": "Optional device photo picker URI." },
+        "hashtags": { "type": "array", "description": "Post hashtags." },
+        "likesCount": { "type": "integer" },
+        "likedByMe": { "type": "boolean" },
+        "repostsCount": { "type": "integer" },
+        "repostedByMe": { "type": "boolean" },
+        "bookmarkedByMe": { "type": "boolean" },
+        "commentsCount": { "type": "integer" },
+        "pollLabels": { "type": "array" },
+        "pollVotes": { "type": "array" },
+        "myPollVoteIndex": { "type": "integer" },
+        "releaseTitle": { "type": "string" },
+        "releaseFormat": { "type": "string" },
+        "releaseStreams": { "type": "integer" },
+        "dayNumber": { "type": "integer", "description": "Simulation day when this post was published." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorId", "authorName", "authorHandle", "authorVerified", "content", "postType", "hashtags", "likesCount", "likedByMe", "repostsCount", "repostedByMe", "bookmarkedByMe", "commentsCount", "pollLabels", "pollVotes", "myPollVoteIndex", "createdAt", "updatedAt"]
+    },
+    "VelvetComment": {
+      "title": "VelvetComment",
+      "description": "Comment or nested reply on a post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "content": { "type": "string" },
+        "parentCommentId": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "likedByMe": { "type": "boolean" },
+        "fromAi": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorId", "authorName", "authorHandle", "content", "likesCount", "likedByMe", "fromAi", "createdAt"]
+    },
+    "VelvetStory": {
+      "title": "VelvetStory",
+      "description": "Ephemeral-style story card with mood theme.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "caption": { "type": "string" },
+        "moodTheme": { "type": "string" },
+        "viewedByMe": { "type": "boolean" },
+        "likedByMe": { "type": "boolean" },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorId", "authorName", "caption", "moodTheme", "viewedByMe", "likedByMe", "likesCount", "createdAt"]
+    },
+    "CharacterDynamicState": {
+      "title": "CharacterDynamicState",
+      "description": "Persistent relationship, mood, activity, and long-term memories per AI character.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "relationshipLabel": { "type": "string" },
+        "affinity": { "type": "integer" },
+        "currentMood": { "type": "string" },
+        "currentActivity": { "type": "string" },
+        "followersCount": { "type": "integer" },
+        "memories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "relationshipLabel", "affinity", "currentMood", "currentActivity", "followersCount", "memories", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Private DM or group chat thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "groupChat": { "type": "boolean" },
+        "participantIds": { "type": "array" },
+        "lastMessageText": { "type": "string" },
+        "lastSenderName": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "groupChat", "participantIds", "lastMessageText", "lastSenderName", "unreadCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a DM or group thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "fromPlayer": { "type": "boolean" },
+        "moodTag": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderId", "senderName", "text", "fromPlayer", "createdAt"]
+    },
+    "VelvetNotification": {
+      "title": "VelvetNotification",
+      "description": "Social notification item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string" },
+        "targetId": { "type": "string" },
+        "readByMe": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actorId", "actorName", "message", "category", "readByMe", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Player profile and global settings scoped strictly to owner."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/VelvetPost" },
+      "description": "Posts, polls, headlines, and music releases in user's simulation."
+    },
+    "/users/{userId}/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VelvetComment" },
+      "description": "Comments and replies on a post."
+    },
+    "/users/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/VelvetStory" },
+      "description": "Stories created by player or AI characters."
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/CharacterDynamicState" },
+      "description": "Character relationship states and long-term memories."
+    },
+    "/users/{userId}/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "DM and group chat threads."
+    },
+    "/users/{userId}/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a chat thread."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/VelvetNotification" },
+      "description": "In-app notifications."
+    }
+  }
+}
